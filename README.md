@@ -2,6 +2,8 @@
 
 [![Patreon](https://img.shields.io/badge/Patreon-Support-orange?logo=patreon)](https://www.patreon.com/PaulMakesThings?utm_source=github)
 
+Claude writes this code. What goes wrong, and how it gets caught, is on my [Patreon](https://www.patreon.com/PaulMakesThings?utm_source=github), free to read.
+
 A Claude Code-integrated multi-framework app development framework with TypeScript, Tailwind CSS, and automated design-to-code pipelines.
 
 ## What This Framework Provides
