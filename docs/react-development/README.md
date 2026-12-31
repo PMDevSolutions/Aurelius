@@ -127,6 +127,8 @@ Automated pixel-level comparison using `scripts/visual-diff.js`:
 - Consistent formatting, integrated with ESLint
 - **Run:** `./scripts/lint-and-format.sh`
 
+With `--check` (CI, `/verify-all`, the pipeline's quality gate) the script fails if ESLint or Prettier is not installed, and names the missing tool. Without `--check` it skips a missing tool and says so in the summary.
+
 ### Bundle Analysis
 - Track bundle size and identify heavy dependencies
 - **Run:** `./scripts/check-bundle-size.sh`

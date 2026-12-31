@@ -9,6 +9,8 @@ All scripts live in `scripts/` and are designed to run from the project root.
 ### Lint & Format (`lint-and-format.sh`)
 - **Purpose**: Run ESLint + Prettier across the project
 - **Usage**: `./scripts/lint-and-format.sh` or `./scripts/lint-and-format.sh --check` (CI mode)
+- **When a tool is missing**: with `--check` the script is a gate, so it exits 1 and names the tool if ESLint or Prettier is not installed; a check that did not run has not passed. `--check --allow-missing` is for a project that uses only one of the two on purpose. Without `--check` the missing tool is skipped and the summary says `ESLint: skipped (not installed)`. `All checks passed.` is printed only when both ran and passed
+- **Exit codes**: `0` passed, `1` issues or a missing tool, `2` unknown option
 
 ### Type Check (`check-types.sh`)
 - **Purpose**: TypeScript type checking (tsc --noEmit)
