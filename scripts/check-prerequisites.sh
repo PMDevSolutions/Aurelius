@@ -186,12 +186,21 @@ check_playwright() {
 }
 
 check_ram() {
-    local ram_kb=0 ram_gb=0
+    local ram_kb=0 ram_gb=0 ram_bytes=""
+    # Each lookup can come back empty (the tool is not on PATH, or the file is
+    # not there). Arithmetic on an empty value is a syntax error that ends the
+    # script before its summary, so only numbers are used; anything else falls
+    # through to "Could not detect" below.
     if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        ram_kb=$(grep MemTotal /proc/meminfo | awk '{print $2}')
-        ram_gb=$((ram_kb / 1024 / 1024))
+        ram_kb=$(grep MemTotal /proc/meminfo 2>/dev/null | awk '{print $2}' 2>/dev/null || true)
+        if [[ "$ram_kb" =~ ^[0-9]+$ ]]; then
+            ram_gb=$((ram_kb / 1024 / 1024))
+        fi
     elif [[ "$OSTYPE" == "darwin"* ]]; then
-        ram_gb=$(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 ))
+        ram_bytes=$(sysctl -n hw.memsize 2>/dev/null || true)
+        if [[ "$ram_bytes" =~ ^[0-9]+$ ]]; then
+            ram_gb=$((ram_bytes / 1024 / 1024 / 1024))
+        fi
     elif [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ -n "${WINDIR:-}" ]]; then
         ram_kb=$(wmic OS get TotalVisibleMemorySize 2>/dev/null | grep -E '^[0-9]+' | head -1 | tr -d ' \r')
         [ -n "$ram_kb" ] && ram_gb=$((ram_kb / 1024 / 1024)) || ram_gb=$MIN_RAM_GB
