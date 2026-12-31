@@ -74,13 +74,34 @@ describe("generation report", () => {
   });
 });
 
+// A snapshot alone accepts whatever `vitest -u` writes, so each case also
+// states the parts that matter: the props carry the extracted copy, the markup
+// uses the right elements in reading order, and styling comes from token
+// classes with no literal values.
 describe("deterministic JSX snapshots", () => {
   it("text-heavy spread", async () => {
     const { document } = await parsePdf(await textHeavyPdf());
     const tokens = mapDocumentToTokens(document);
     const result = generateComponents(document, tokens, { styleMode: "tailwind" });
     const tsx = result.files.find((f) => f.path.endsWith(".tsx") && !f.path.includes("stories"))!;
-    expect(tsx.contents).toMatchSnapshot();
+    const code = tsx.contents;
+
+    expect(code).toContain("export function Spread1(");
+    expect(code).toContain("export default Spread1;");
+    expect(code).toContain('heading = "Annual Report 2026"');
+    expect(code).toContain("Body paragraph line 1 with enough text to read as flowing copy.");
+    expect(code).toContain('<h1 className="text-heading font-helvetica-bold">{heading}</h1>');
+    expect(code).toContain('<p className="text-body font-helvetica">{body}</p>');
+    expect(code).toContain(
+      '<figcaption className="text-caption font-helvetica">{caption}</figcaption>',
+    );
+    expect(code.indexOf("<h1")).toBeLessThan(code.indexOf("<p "));
+    expect(code.indexOf("<p ")).toBeLessThan(code.indexOf("<figcaption"));
+    expect(code).not.toContain("<img");
+    expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|style=\{\{|-\[[0-9.]+(px|rem)\]/);
+    expect(compile(result.files)).toEqual([]);
+
+    expect(code).toMatchSnapshot();
   });
 
   it("image-heavy spread", async () => {
@@ -88,6 +109,21 @@ describe("deterministic JSX snapshots", () => {
     const tokens = mapDocumentToTokens(document);
     const result = generateComponents(document, tokens, { styleMode: "tailwind" });
     const tsx = result.files.find((f) => f.path.endsWith(".tsx") && !f.path.includes("stories"))!;
-    expect(tsx.contents).toMatchSnapshot();
+    const code = tsx.contents;
+
+    expect(code).toContain("export function Spread1(");
+    expect(code).toContain('image = "/indesign/spread1-image.png"');
+    expect(code).toContain('image2 = "/indesign/spread1-image2.png"');
+    expect(code).toContain('body = "Photography by the studio."');
+    // Every image is rendered once, with its own alt prop.
+    expect(code.match(/<img /g)).toHaveLength(2);
+    expect(code).toContain('<img src={image} alt={imageAlt} className="max-w-full h-auto" />');
+    expect(code).toContain('<img src={image2} alt={image2Alt} className="max-w-full h-auto" />');
+    expect(code).toContain('<p className="text-body font-helvetica">{body}</p>');
+    expect(code).not.toContain("<h1");
+    expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|style=\{\{|-\[[0-9.]+(px|rem)\]/);
+    expect(compile(result.files)).toEqual([]);
+
+    expect(code).toMatchSnapshot();
   });
 });
