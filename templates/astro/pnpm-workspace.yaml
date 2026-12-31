@@ -2,3 +2,12 @@
 # walk up to the nearest parent pnpm-workspace.yaml, resolve that workspace
 # instead, and never update this project's pnpm-lock.yaml.
 # No `packages` key: this is a single-project workspace.
+
+# Security floors for two packages that Astro pulls in through svgo.
+# svgo 4.1.0 (the newest) still asks for css-select 6 and css-what 7, which
+# hold domutils below 4.1.0 and css-what below 8.1.0, the versions that fix
+# their open advisories. Remove both lines once svgo depends on
+# css-select 7 and css-what 8 itself.
+overrides:
+  css-select: ^7.0.0
+  css-what: ^8.1.0
