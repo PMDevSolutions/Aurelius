@@ -9,7 +9,7 @@
 import { z } from "zod";
 import type { DesignTokens } from "./model.js";
 
-const stringRecord = z.record(z.string());
+const stringRecord = z.record(z.string(), z.string());
 
 /** Zod schema for the serializable design-token set. */
 export const DesignTokensSchema = z.object({
@@ -27,10 +27,8 @@ export function validateDesignTokens(value: unknown): DesignTokens {
 }
 
 /** Non-throwing validation. */
-export function safeValidateDesignTokens(
-  value: unknown,
-): z.SafeParseReturnType<unknown, DesignTokens> {
-  return DesignTokensSchema.safeParse(value) as z.SafeParseReturnType<unknown, DesignTokens>;
+export function safeValidateDesignTokens(value: unknown): z.ZodSafeParseResult<DesignTokens> {
+  return DesignTokensSchema.safeParse(value) as z.ZodSafeParseResult<DesignTokens>;
 }
 
 /* ── Compile-time drift guards (never executed) ─────────────────────────── */

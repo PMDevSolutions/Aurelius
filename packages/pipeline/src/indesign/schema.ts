@@ -65,7 +65,7 @@ const StylePropertiesSchema = z.object({
   fillColor: z.string().optional(),
   strokeColor: z.string().optional(),
   alignment: z.string().optional(),
-  raw: z.record(z.string()),
+  raw: z.record(z.string(), z.string()),
 });
 
 const StyleSchema = z.object({
@@ -80,12 +80,12 @@ const StyleSchema = z.object({
 const TextRunSchema = z.object({
   text: z.string(),
   appliedCharacterStyle: z.string(),
-  overrides: z.record(z.string()),
+  overrides: z.record(z.string(), z.string()),
 });
 
 const ParagraphSchema = z.object({
   appliedParagraphStyle: z.string(),
-  overrides: z.record(z.string()),
+  overrides: z.record(z.string(), z.string()),
   runs: z.array(TextRunSchema),
   text: z.string(),
 });
@@ -206,8 +206,8 @@ export function validateDocument(value: unknown): Document {
 }
 
 /** Non-throwing validation, returning a discriminated result. */
-export function safeValidateDocument(value: unknown): z.SafeParseReturnType<unknown, Document> {
-  return DocumentSchema.safeParse(value) as z.SafeParseReturnType<unknown, Document>;
+export function safeValidateDocument(value: unknown): z.ZodSafeParseResult<Document> {
+  return DocumentSchema.safeParse(value) as z.ZodSafeParseResult<Document>;
 }
 
 /* ── Compile-time drift guards (never executed) ─────────────────────────── */
