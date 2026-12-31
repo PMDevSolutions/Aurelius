@@ -323,11 +323,38 @@ jobs:
           retention-days: 30
 
   # ── Visual regression (PR only) ───────────────────────────────────────
+  # The comparison needs baseline screenshots. This repository has none (the
+  # baselines belong to an app built with the framework), so the first job
+  # counts them and the second runs only when there is something to compare.
+  # With no baselines the check shows as skipped, not as a pass that compared
+  # nothing.
+  visual-baselines:
+    name: Visual Regression (find baselines)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: github.event_name == 'pull_request'
+    outputs:
+      count: ${{ steps.baselines.outputs.count }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Count baselines
+        id: baselines
+        run: |
+          BASELINE_COUNT=$(find .claude/visual-qa/baselines -name "*.png" 2>/dev/null | wc -l | tr -d ' ')
+          echo "count=$BASELINE_COUNT" >> "$GITHUB_OUTPUT"
+          if [ "$BASELINE_COUNT" -eq 0 ]; then
+            echo "::notice::No baseline screenshots in .claude/visual-qa/baselines, so the visual regression job is skipped."
+          else
+            echo "Found $BASELINE_COUNT baseline screenshots"
+          fi
+
   visual-regression:
     name: Visual Regression
+    needs: visual-baselines
+    if: github.event_name == 'pull_request' && needs.visual-baselines.outputs.count != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -344,42 +371,31 @@ jobs:
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Check for baselines
-        id: baselines
-        run: |
-          BASELINE_COUNT=$(find .claude/visual-qa/baselines -name "*.png" 2>/dev/null | wc -l)
-          echo "count=$BASELINE_COUNT" >> "$GITHUB_OUTPUT"
-          if [ "$BASELINE_COUNT" -eq 0 ]; then
-            echo "No baselines found — skipping regression test"
-          else
-            echo "Found $BASELINE_COUNT baseline screenshots"
-          fi
-
       - name: Install app dependencies
-        if: steps.baselines.outputs.count != '0' && hashFiles('app/package.json') != ''
+        if: hashFiles('app/package.json') != ''
         working-directory: app
         run: pnpm install --frozen-lockfile
 
       - name: Build app
-        if: steps.baselines.outputs.count != '0' && hashFiles('app/package.json') != ''
+        if: hashFiles('app/package.json') != ''
         working-directory: app
         run: pnpm build
 
       - name: Start app server
-        if: steps.baselines.outputs.count != '0' && hashFiles('app/package.json') != ''
+        if: hashFiles('app/package.json') != ''
         working-directory: app
         run: |
           pnpm start &
           sleep 5
 
+      # No continue-on-error: a regression fails the job. The two steps below
+      # still run (always()), so the diffs and the report are published.
       - name: Run visual regression tests
-        if: steps.baselines.outputs.count != '0'
         run: bash scripts/regression-test.sh http://localhost:3000 --json
-        continue-on-error: true
         id: regression
 
       - name: Upload diff artifacts
-        if: steps.baselines.outputs.count != '0' && always()
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-regression-diffs
@@ -390,7 +406,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Comment PR with regression results
-        if: steps.baselines.outputs.count != '0' && always()
+        if: always()
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |

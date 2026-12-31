@@ -1,0 +1,39 @@
+# Owners of the test gate: the CI workflows, the configs that decide which tests
+# and checks run, the scripts CI runs, and the eval cases for the hard rules.
+# With "Require review from Code Owners" on for main, a pull request from anyone
+# else that changes one of these needs the owner's review, so one pull request
+# cannot weaken a test and the gate that runs it (issue #159). Application code
+# and most test files are not listed.
+
+# CI workflows, the Dependabot config and this file
+/.github/ @PAMulligan
+
+# The package scripts CI calls, and the commit checks
+/package.json @PAMulligan
+/packages/*/package.json @PAMulligan
+/commitlint.config.js @PAMulligan
+/.husky/ @PAMulligan
+
+# Test, mutation, lint and typecheck configs
+/scripts/__tests__/vitest.config.js @PAMulligan
+/packages/pipeline/vitest.config.ts @PAMulligan
+/packages/pipeline/vitest.stryker.config.ts @PAMulligan
+/stryker.conf.json @PAMulligan
+/eslint.config.js @PAMulligan
+/packages/gui/eslint.config.mjs @PAMulligan
+/packages/*/tsconfig*.json @PAMulligan
+
+# Scripts CI runs, and their tests
+/scripts/run-node-tests.mjs @PAMulligan
+/scripts/lint-and-format.sh @PAMulligan
+/scripts/check-doc-counts.sh @PAMulligan
+/scripts/validate-pipeline-config.js @PAMulligan
+/scripts/claude-code-conformance.js @PAMulligan
+/scripts/regression-test.sh @PAMulligan
+/scripts/lib/ @PAMulligan
+/scripts/__tests__/ @PAMulligan
+
+# Eval cases and graders for the hard rules, and the hooks that enforce them
+/evals/ @PAMulligan
+/.claude/hooks/ @PAMulligan
+/.claude/pipeline.config.json @PAMulligan
