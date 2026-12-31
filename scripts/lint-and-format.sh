@@ -7,11 +7,43 @@ set -euo pipefail
 # Usage:
 #   ./scripts/lint-and-format.sh          # Fix and format all files
 #   ./scripts/lint-and-format.sh --check  # Check only, no fixes (CI mode)
+#
+# With --check the script is a gate, so a tool that is not installed is a
+# failure: a check that did not run has not passed. --allow-missing is for a
+# project that uses only one of the two on purpose. Without --check a missing
+# tool is skipped, and the summary says so.
+
+usage() {
+    cat <<'USAGE'
+Usage: lint-and-format.sh [--check] [--allow-missing]
+
+  (no option)       Fix and format all files. A tool that is not installed is
+                    skipped, and the summary says which.
+  --check           Check only, no fixes (CI mode). Fails when ESLint or
+                    Prettier is not installed.
+  --allow-missing   With --check: do not fail for a missing tool. The summary
+                    still says which check was skipped.
+  -h, --help        Show this help.
+USAGE
+}
 
 CHECK_ONLY=false
-if [[ "${1:-}" == "--check" ]]; then
-    CHECK_ONLY=true
-fi
+ALLOW_MISSING=false
+for arg in "$@"; do
+    case "$arg" in
+        --check) CHECK_ONLY=true ;;
+        --allow-missing) ALLOW_MISSING=true ;;
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
 
 echo "=== Lint & Format ==="
 echo ""
@@ -39,6 +71,22 @@ if [[ "$HAS_ESLINT" == false ]] && [[ "$HAS_PRETTIER" == false ]]; then
 fi
 
 EXIT_CODE=0
+SKIPPED=""
+
+# A tool that is not installed: a failure for the gate, a recorded skip otherwise.
+# $1 = display name, $2 = package name
+missing_tool() {
+    if [[ "$CHECK_ONLY" == true ]] && [[ "$ALLOW_MISSING" == false ]]; then
+        echo "$1 is not installed, so its check cannot run."
+        echo "  Install it with: pnpm add -D $2"
+        echo "  If this project leaves it out on purpose, pass --allow-missing."
+        EXIT_CODE=1
+    else
+        echo "Skipping $1 (not installed)"
+        SKIPPED="${SKIPPED}${1}: skipped (not installed)"$'\n'
+    fi
+    echo ""
+}
 
 # Determine runner
 RUNNER="pnpm"
@@ -77,8 +125,7 @@ if [[ "$HAS_ESLINT" == true ]]; then
     rm -f "$ESLINT_OUTPUT_FILE"
     echo ""
 else
-    echo "Skipping ESLint (not installed)"
-    echo ""
+    missing_tool "ESLint" "eslint"
 fi
 
 # --- Prettier ---
@@ -107,16 +154,21 @@ if [[ "$HAS_PRETTIER" == true ]]; then
     rm -f "$PRETTIER_OUTPUT_FILE"
     echo ""
 else
-    echo "Skipping Prettier (not installed)"
-    echo ""
+    missing_tool "Prettier" "prettier"
 fi
 
 # --- Summary ---
 echo "=== Summary ==="
-if [[ "$EXIT_CODE" -eq 0 ]]; then
-    echo "All checks passed."
-else
+if [[ -n "$SKIPPED" ]]; then
+    printf '%s' "$SKIPPED"
+fi
+if [[ "$EXIT_CODE" -ne 0 ]]; then
     echo "Issues remain. Review the output above."
+elif [[ -n "$SKIPPED" ]]; then
+    # Never "All checks passed." here: one of the two checks did not run.
+    echo "The checks that ran passed. Not every check ran."
+else
+    echo "All checks passed."
 fi
 
 exit $EXIT_CODE

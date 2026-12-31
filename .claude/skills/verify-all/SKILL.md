@@ -31,7 +31,7 @@ The orchestrator runs these checks in order. Each is independent — a failure i
 
 | # | Check | Backing script | What it does |
 |---|-------|----------------|--------------|
-| 1 | `lint-and-format` | `lint-and-format.sh --check` | ESLint + Prettier (no auto-fix) |
+| 1 | `lint-and-format` | `lint-and-format.sh --check` | ESLint + Prettier (no auto-fix). Fails when either tool is not installed |
 | 2 | `types` | `check-types.sh` | `tsc --noEmit` |
 | 3 | `tests` | `run-tests.sh` | Vitest with coverage |
 | 4 | `accessibility` | `check-accessibility.sh` | ESLint with `jsx-a11y` rules |
