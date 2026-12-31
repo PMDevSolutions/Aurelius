@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -67,7 +67,10 @@ exit 0
  */
 describe("check-responsive.sh — Playwright goes where the app is", () => {
   function scenario(withPackageJson) {
-    const dir = mkdtempSync(join(tmpdir(), "aurelius-responsive-"));
+    // The script reports the directory it runs in with its symlinks resolved.
+    // On macOS tmpdir() is under /var, a symlink to /private/var, so resolve
+    // it here too or the expected path never matches.
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "aurelius-responsive-")));
     const app = join(dir, "my-app");
     mkdirSync(app);
     if (withPackageJson) writeFileSync(join(app, "package.json"), '{ "name": "my-app" }\n');
